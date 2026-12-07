@@ -13,9 +13,7 @@ export type RestaurantSettings = {
     bank_account_name: string | null;
     confirm_all_customer_orders: boolean;
     junk_round_minutes: number;
-    idle_logout_seconds: number;
     pin_max_attempts: number;
-    shift_max_hours: number;
     require_device_approval: boolean;
     inventory_enabled: boolean;
     inventory_blocking: boolean;

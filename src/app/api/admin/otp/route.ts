@@ -8,7 +8,7 @@ const PURPOSES: OtpPurpose[] = ["view_audit", "change_bank_account"];
 
 /** Gửi mã OTP về email owner. */
 export const POST = route(async (request) => {
-    const actor = await requireActor("admin");
+    const actor = await requireActor("admin", { allowSuspended: true });
     const body = await readJson(request);
     const purpose = body.purpose as OtpPurpose;
     if (!PURPOSES.includes(purpose)) throw new HttpError(400, "Mục đích OTP không hợp lệ.");

@@ -58,3 +58,10 @@ export function pinPolicyError(pin: string): string | null {
     if ("0123456789".includes(pin) || "9876543210".includes(pin)) return "PIN không được là dãy số liên tiếp.";
     return null;
 }
+
+/** Mã khôi phục master dạng XXXXX-XXXXX (bảng chữ không gây nhầm lẫn) — trùng định dạng với scripts/create-platform-admin.mjs. */
+export function generateRecoveryCode(): string {
+    const alphabet = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789";
+    const chars = Array.from({ length: 10 }, () => alphabet[randomInt(alphabet.length)]);
+    return `${chars.slice(0, 5).join("")}-${chars.slice(5).join("")}`;
+}

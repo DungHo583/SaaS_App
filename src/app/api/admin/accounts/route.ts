@@ -6,7 +6,7 @@ import { ok, optionalText, readJson, route, text } from "@/lib/http";
 import { generateTemporaryPassword, hashSecret } from "@/lib/password";
 
 export const GET = route(async () => {
-    const actor = await requireActor("admin");
+    const actor = await requireActor("admin", { allowSuspended: true });
     return ok({ accounts: await listAccounts(actor.db) });
 });
 

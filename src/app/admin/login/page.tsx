@@ -82,7 +82,7 @@ function LoginForm() {
                 {error && <div className={`${ui.error} mb-5`} role="alert">{error}</div>}
 
                 {step === "login" ? (
-                    <form onSubmit={handleLogin} aria-label="Thông tin đăng nhập">
+                    <form key="login" onSubmit={handleLogin} aria-label="Thông tin đăng nhập">
                         <div className="mb-5">
                             <label htmlFor="username" className="mb-2 block text-sm font-semibold text-[#4a2d22]">Username</label>
                             <input
@@ -114,7 +114,7 @@ function LoginForm() {
                         </button>
                     </form>
                 ) : (
-                    <form onSubmit={handleFirstLogin} aria-label="Đặt mật khẩu và PIN" className="grid gap-4">
+                    <form key="first-login" onSubmit={handleFirstLogin} aria-label="Đặt mật khẩu và PIN" className="grid gap-4">
                         <div>
                             <label htmlFor="new-password" className={ui.label}>Mật khẩu mới</label>
                             <input id="new-password" type="password" required autoComplete="new-password" value={newPassword}

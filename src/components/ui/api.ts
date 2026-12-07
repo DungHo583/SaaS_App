@@ -27,9 +27,10 @@ export async function api<T = Record<string, unknown>>(path: string, options: { 
     const data = await response.json().catch(() => ({}));
     if (!response.ok) {
         const code = typeof data.code === "string" ? data.code : undefined;
+        const isPlatform = path.startsWith("/api/platform/");
         if (response.status === 423) window.dispatchEvent(new Event("bn:pin-required"));
-        if (response.status === 401 && code === "login_required") window.location.assign("/admin/login");
-        if (response.status === 428) window.location.assign("/admin/login?step=first");
+        if (response.status === 401 && code === "login_required") window.location.assign(isPlatform ? "/platform/login" : "/admin/login");
+        if (response.status === 428) window.location.assign(isPlatform ? "/platform/account" : "/admin/login?step=first");
         throw new ApiError(response.status, typeof data.error === "string" ? data.error : "Có lỗi xảy ra.", code);
     }
     return data as T;

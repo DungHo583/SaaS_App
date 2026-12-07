@@ -7,7 +7,7 @@ export const instant = false;
 
 export default async function AdminDashboardPage() {
     await connection();
-    const actor = await requirePageActor("admin");
+    const actor = await requirePageActor("admin", { allowSuspended: true });
     const tz = actor.settings.timezone;
 
     const [stats, approvals, tables] = await Promise.all([

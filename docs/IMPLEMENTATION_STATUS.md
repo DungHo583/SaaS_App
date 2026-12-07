@@ -1,15 +1,42 @@
 # Trạng thái tính năng
 
-Cập nhật lần cuối: 22/11/2026. Chi tiết từng lần sửa xem [CHANGELOG.md](CHANGELOG.md). Đối chiếu với [BUSINESS_PROCESS.md](BUSINESS_PROCESS.md).
+Cập nhật lần cuối: 23/11/2026. Chi tiết từng lần sửa xem [CHANGELOG.md](CHANGELOG.md). Đối chiếu với [BUSINESS_PROCESS.md](BUSINESS_PROCESS.md).
+
+## Tiến độ theo module (cuốn chiếu)
+
+| # | Module | Trạng thái |
+|---|---|---|
+| 1 | Nền tảng (master) | ✅ Code + test xong (23/11/2026) — **chờ chủ sản phẩm dùng thử và duyệt** |
+| 2 | Tài khoản & ca làm việc | ⏳ Tiếp theo |
+| 3 | Vận hành tại bàn | ⏳ |
+| 4 | Thanh toán & in | ⏳ |
+| 5 | Kho nguyên liệu | ⏳ |
+| 6 | Báo cáo, thu chi, thuế | ⏳ |
+| 7 | Mở rộng (ship, chuỗi, quảng cáo) | ⏳ |
+
+Định nghĩa "xong hẳn" một module: đặc tả không còn câu hỏi mở → DB + API + UI đủ, kể cả trường hợp lỗi → test tự động → chủ sản phẩm dùng thử trên máy thật và duyệt → tài liệu + changelog → commit.
 
 ## Đã hoàn thành
+
+### Module 1 — Nền tảng (master)
+- [x] Trang master riêng `admin-master.<domain>` (proxy tách host; route tự kiểm tra lại host).
+- [x] Tài khoản master duy nhất: username + mật khẩu → OTP email; mật khẩu tạm bắt buộc đổi; khoá 15 phút sau 5 lần sai; phiên 8 giờ / 30 phút không thao tác.
+- [x] 10 mã khôi phục (dùng 1 lần, email cảnh báo), tạo lại bộ mới.
+- [x] Đổi email nhận OTP 2 bước (email cũ → email mới), báo về email cũ.
+- [x] Tạo quán trên giao diện (database riêng + migration + owner, mật khẩu tạm hiện 1 lần).
+- [x] Tạm ngưng / mở lại quán (lý do, email báo owner); quán tạm ngưng: owner chỉ xem & xuất dữ liệu.
+- [x] Cấp lại mật khẩu owner (lý do, email báo owner).
+- [x] Dashboard tổng (doanh thu hôm nay / 7 / 30 ngày, thất thoát) + chi tiết quán (số liệu 30 ngày, kiểm tra chuỗi log, lịch sử truy cập master).
+- [x] Mọi lần master truy cập / thao tác quán đều ghi vào log của quán.
+- [x] Owner xuất dữ liệu CSV (phiếu, thanh toán, món, thực đơn, nhật ký — nhật ký cần OTP).
+- [x] Cron thu thập số liệu `npm run platform:collect-stats`.
 
 ### Nền tảng (P0)
 - [x] Một app, mỗi quán một database; chọn quán theo subdomain (`tenant.ts`).
 - [x] Database nền tảng `saas_platform` và database quán `tenant_<slug>`, migration runner có checksum.
 - [x] Script đăng ký quán, sinh mật khẩu tạm cho owner.
 - [x] Đăng nhập username + mật khẩu → ca đăng nhập lưu ở DB; lần đầu bắt đổi mật khẩu (chính sách mạnh) + đặt PIN 6 số.
-- [x] PIN theo cửa sổ `idle_logout_seconds` (server kiểm tra), khoá màn hình khi không thao tác / bấm "Hoàn thành"; sai PIN quá số lần → kết thúc ca.
+- [x] Ca đăng nhập kéo dài đến 23:59 trong ngày (giờ của quán). Khoá màn hình chỉ khi bấm nút ổ khoá ở header (hoặc "Hoàn thành" ở màn vận hành), mở lại bằng PIN (server kiểm tra); sai PIN quá số lần → kết thúc ca.
 - [x] Thiết bị: nhận diện bằng token trình duyệt, cảnh báo email khi đăng nhập thiết bị mới, owner duyệt / thu hồi; tuỳ chọn bắt duyệt thiết bị mới.
 - [x] Phân quyền theo ma trận 2.2 cho mọi API; owner/quản lý làm việc bếp được đánh dấu "bất khả kháng" trong log.
 - [x] Audit log mọi thao tác (2 loại quán/khách), bất biến, chuỗi băm; xem log cần OTP email.
@@ -42,6 +69,7 @@ Cập nhật lần cuối: 22/11/2026. Chi tiết từng lần sửa xem [CHANGE
 ### Kiểm thử
 - [x] 53 test luật DB (`npm run db:test`).
 - [x] 58 bước E2E qua HTTP (`npm run test:e2e`).
+- [x] 52 bước E2E module master (`npm run test:e2e:platform`).
 
 ## Chưa thực hiện
 
@@ -50,9 +78,8 @@ Cập nhật lần cuối: 22/11/2026. Chi tiết từng lần sửa xem [CHANGE
 - [ ] Nhiều nhân viên trên **một** thiết bị dùng chung (chọn tên + PIN); hiện mỗi trình duyệt một ca.
 - [ ] Gửi lệnh in tới máy in nhiệt (ESC/POS / Web Bluetooth / in từ cloud).
 - [ ] Cổng thanh toán (webhook tự xác nhận chuyển khoản), hoá đơn điện tử, thuế, đơn ship, chuỗi, quảng cáo.
-- [ ] Dashboard tổng của quản trị nền tảng, job thu thập `tenant_daily_stats`.
-- [ ] Đăng nhập quản trị nền tảng (mật khẩu + OTP email, đổi email 2 bước) — schema đã có.
 - [ ] Realtime (hiện polling 5–15 giây), CI/CD, deploy production.
+- [ ] 💤 Ngoài phase 1 (BUSINESS_PROCESS mục 14): quản lý thông tin khách hàng, tích điểm, đánh giá món. Hiện chỉ có tên hiển thị khách tự nhập, lưu trên máy khách (`localStorage`), không gửi lên server.
 
 ## Ghi chú kỹ thuật
 

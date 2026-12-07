@@ -625,6 +625,12 @@ button[aria-disabled="true"],
 
 /* Dialog modal (theo modern-web-guidance: light-dismiss-a-dialog, prevent-page-scroll-under-modal-dialog) */
 dialog.app-dialog {
+  /* Tailwind preflight đặt margin: 0 cho mọi phần tử → mất margin: auto mặc định của <dialog> modal,
+     khiến modal dính góc trên-trái. Khôi phục để modal luôn căn giữa màn hình. */
+  position: fixed;
+  inset: 0;
+  margin: auto;
+  height: fit-content;
   border: 0;
   padding: 0;
   border-radius: 1rem;

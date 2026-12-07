@@ -4,6 +4,191 @@ Mỗi lần chỉnh sửa tính năng đều được ghi lại ở đây: **yê
 
 ---
 
+## 23/11/2026 — Chốt đối tượng mục tiêu; hoãn quản lý khách hàng ra ngoài phase 1
+
+**Yêu cầu:** Tập trung vào quy trình vận hành cho hộ kinh doanh nhỏ. Quản lý khách hàng chưa cần trong phase 1, chuyển xuống cuối tài liệu thành kế hoạch làm sau. Ghi rõ mục tiêu: nhà hàng, hộ kinh doanh nhỏ (10 nhân viên trở xuống, ít bộ phận) để chọn đúng quy trình cho quán.
+
+**Sửa (chỉ tài liệu):**
+| Sửa gì | Như thế nào | File |
+|---|---|---|
+| Đối tượng mục tiêu | Mục 1 thêm: quán ≤ 10 nhân viên, ít bộ phận; ưu tiên quy trình vận hành ít bước; một người kiêm nhiều việc; tiện ích không làm trong phase 1; thêm câu hỏi lọc tính năng "Quán 3–10 người có cần không?" | `docs/BUSINESS_PROCESS.md` |
+| Hoãn quản lý khách hàng | Chuyển mục 4.7 thành **14.1** trong mục mới **14. Kế hoạch làm sau** (kèm 14.2 tích điểm, 14.3 đánh giá món). Q10 chuyển sang "hoãn". Mục 8 log khách trả lại như cũ | `docs/BUSINESS_PROCESS.md` |
+| Tiến độ, DB | Bỏ phần khách hàng khỏi Module 3. Bảng `customers`... ghi là nháp cho tính năng làm sau | `docs/IMPLEMENTATION_STATUS.md`, `docs/DATABASE_DESIGN.md` |
+
+**Giữ nguyên:** Lời chào "Xin chào <tên>" với tên khách tự nhập, lưu trên máy khách, không gửi lên server (mục "Header trang khách" bên dưới).
+
+---
+
+## 23/11/2026 — Đặc tả thông tin khách hàng (chưa code; đã hoãn, xem mục trên)
+
+**Yêu cầu:** Lưu tên khách tạm theo phiên bàn để nhân viên xưng hô. Ngày sinh tuỳ chọn để biết hôm nay có phải sinh nhật khách. Lưu thông tin khách để nhận ra khách quay lại (trên giao diện order), làm nền cho tích điểm và đánh giá món. Chủ sản phẩm chốt:
+- Quét QR thì bắt buộc tên + SĐT; ngày sinh tuỳ chọn.
+- Tích điểm theo SĐT, đối chiếu tên.
+- Không hỏi đồng ý trước.
+- Chỉ owner xem đầy đủ; nhân viên thấy SĐT đã che (2 số đầu, 3 số cuối).
+- Làm ở Module 3.
+
+**Sửa (chỉ tài liệu):**
+| Sửa gì | Như thế nào | File |
+|---|---|---|
+| Đặc tả nghiệp vụ | Thêm mục **4.7 Thông tin khách hàng**: form, chuẩn SĐT, tự điền theo máy, nhiều khách mỗi phiên, quyền xem, che SĐT, sinh nhật (kể cả 29/2), khách quay lại, rủi ro dữ liệu cá nhân, hướng tích điểm và đánh giá. Mục 8: log ghi ID khách và SĐT đã che. Thêm **Q10** (thời gian giữ danh bạ, dòng thông báo) | `docs/BUSINESS_PROCESS.md` |
+| Thiết kế DB dự kiến | `customers`, `session_customers`, `customer_devices` (chưa có migration) | `docs/DATABASE_DESIGN.md` |
+| Tiến độ | Module 3 gồm thông tin khách hàng; ghi chú tên hiển thị hiện tại chỉ lưu trên máy khách và sẽ được thay thế | `docs/IMPLEMENTATION_STATUS.md` |
+
+---
+
+## 23/11/2026 — Header trang khách: "Xin chào <tên khách>", giỏ hàng dạng icon có counter; bỏ nút đăng nhập ở banner
+
+**Yêu cầu:** Không hiển thị nút "Nhân viên / quản lý đăng nhập" ở banner, chỉ giữ trong navbar. Header không ghi "Xin chào · Nhà hàng ..." mà là "Xin chào <tên khách hàng>". Nút "Giỏ hàng" thu nhỏ thành icon, có counter ở góc trên bên phải.
+
+**Sửa:**
+| Sửa gì | Như thế nào | File |
+|---|---|---|
+| Bỏ nút đăng nhập ở banner | Xoá khối `{!token && <Link href="/admin/login">...}` trong banner; nút "Đăng nhập nhân viên / quản lý" vẫn nằm cuối navbar (drawer) | `src/app/page.tsx` |
+| "Xin chào <tên>" | Khách là ẩn danh, không có tài khoản/username → thêm **tên hiển thị do khách tự nhập**: bấm vào dòng "Xin chào quý khách ✎" mở dialog nhập tên (≤ 30 ký tự). Tên chỉ lưu `localStorage` (`bn_guest_name`) trên thiết bị của khách, **không gửi lên server** (giữ nguyên nguyên tắc log khách không lưu dữ liệu cá nhân — NĐ 13/2023). Đọc bằng `useSyncExternalStore` (không lỗi hydrate, đồng bộ giữa các tab); storage bị chặn thì vẫn chào "quý khách". Dòng nhỏ phía trên đổi thành "<tên quán> · <tên bàn>" | `src/components/guestName.ts` (mới), `src/components/AppHeader.tsx`, `src/app/page.tsx` |
+| Nút giỏ hàng | Thành nút icon vuông 44px (`faCartShopping`), badge cam tròn ở góc trên phải hiển thị số món (ẩn khi 0, quá 99 hiện "99+"); `aria-label="Giỏ hàng: N món"` cho trình đọc màn hình | `src/components/AppHeader.tsx` |
+
+**Kiểm tra:** `tsc --noEmit`, `eslint` sạch (5 cảnh báo cũ); trang `/` trên dev server trả 200.
+
+---
+
+## 23/11/2026 — Ca đăng nhập đến 23:59, chỉ khoá khi bấm nút ổ khoá; nút "Thêm ..." xuống dưới header
+
+**Yêu cầu:** Thời gian hết phiên quá ngắn (tự khoá PIN sau 60 giây không thao tác). Phiên mặc định kéo dài đến 23:59 trong ngày; chỉ khoá khi bấm icon ổ khoá đặt ở header cạnh thông tin cá nhân. Vì vậy nút "Thêm ..." chuyển xuống dưới header, cùng vị trí với nút "Quản lý danh mục".
+
+**Sửa:**
+| Sửa gì | Như thế nào | File |
+|---|---|---|
+| Hạn ca đăng nhập | Khi đăng nhập, `shifts.expires_at` = 23:59:59 cùng ngày theo `restaurant_settings.timezone` (đăng nhập đúng 23:59:59 thì sang ngày kế để không vi phạm `CHECK expires_at > started_at`). Cookie `bn_shift` hết hạn cùng lúc | `src/app/api/auth/login/route.ts` |
+| Bỏ tự khoá theo thời gian | Server: `pinIsFresh` chỉ còn kiểm tra `pin_verified_at` khác NULL (không còn so với `idle_logout_seconds`), `requireActor` không gia hạn cửa sổ PIN nữa. Client: bỏ bộ đếm không thao tác trong `PinGate`; vẫn khoá khi server trả 423 | `src/lib/auth.ts`, `src/components/ui/PinGate.tsx`, `src/app/api/auth/pin/route.ts` |
+| `/api/auth/me` | Bỏ `idleSeconds`, thêm `shiftExpiresAt` | `src/app/api/auth/me/route.ts` |
+| Migration | `0003_shift_until_end_of_day`: xoá cột `idle_logout_seconds`, `shift_max_hours`; rút hạn các ca đang mở về cuối ngày đăng nhập | `db/migrations/tenant/0003_shift_until_end_of_day.sql` |
+| Cài đặt | Bỏ 2 ô "Giây không thao tác thì khoá PIN", "Thời lượng ca đăng nhập"; thêm dòng ghi chú về ca 23:59 và nút ổ khoá | `src/components/admin/SettingsManager.tsx`, `src/app/api/admin/settings/route.ts`, `src/lib/settings.ts` |
+| Nút ổ khoá ở header quản trị | Nút tròn icon `faLock` ngay cạnh avatar/thông tin cá nhân → khoá màn hình, mở lại bằng PIN | `src/components/admin/AdminShell.tsx` |
+| Nút "Thêm ..." | Không còn nằm trên header. Thực đơn: "Thêm món" cạnh "Quản lý danh mục"; Bàn ăn: "Thêm bàn" và Nhân viên: "Thêm tài khoản" nằm bên phải dòng tóm tắt dưới header. Prop `actions` của `AdminShell` (nếu dùng) giờ hiển thị ở hàng dưới header, căn phải | `MenuManager.tsx`, `TablesManager.tsx`, `StaffManager.tsx`, `AdminShell.tsx` |
+| Tài liệu | Cập nhật quy tắc 3.2 (ca đến 23:59, không tự khoá) | `docs/BUSINESS_PROCESS.md`, `docs/DATABASE_DESIGN.md`, `docs/IMPLEMENTATION_STATUS.md` |
+
+**Giữ nguyên:** Màn vận hành nhân viên vẫn khoá khi bấm "Hoàn thành" (đây là thao tác chủ động, không phải hết giờ). Màn bếp và vận hành vốn đã có nút ổ khoá. Thao tác nhạy cảm (thu tiền, đóng bất thường...) vẫn phải nhập lại PIN.
+
+**Kiểm tra:** `npm run db:test` 53/53 đạt; `npm run db:migrate:tenants` đã chạy cho `demo`, `dungtrang`; kiểm tra SQL hạn ca trả về 23:59:59 giờ Việt Nam; `tsc --noEmit` và `eslint` sạch (5 cảnh báo cũ).
+
+---
+
+## 23/11/2026 — Sửa lỗi "uncontrolled input to be controlled" ở form đăng nhập
+
+**Yêu cầu:** Console báo lỗi React "A component is changing an uncontrolled input to be controlled" tại `src/app/admin/login/page.tsx` (LoginForm).
+
+**Nguyên nhân:** Form đăng nhập và form "Đặt mật khẩu & PIN" (lần đầu) được render luân phiên ở cùng một vị trí (`step === "login" ? <form> : <form>`). Khi chuyển bước, React tái sử dụng thẻ `<input>` username (uncontrolled, không có `value`) làm ô "Mật khẩu mới" (controlled, `value={newPassword}`) → cảnh báo, đồng thời giá trị cũ có thể còn sót trong DOM.
+
+**Sửa:**
+| Sửa gì | Như thế nào | File |
+|---|---|---|
+| Form đăng nhập quán | Thêm `key="login"` / `key="first-login"` cho 2 form để React dựng lại form mới khi đổi bước (mật khẩu đã gõ không còn trong DOM) | `src/app/admin/login/page.tsx` |
+| Form đăng nhập master | Phòng ngừa tương tự: `key="credentials"` / `key="otp"` | `src/components/platform/PlatformLogin.tsx` |
+
+**Kiểm tra:** `tsc --noEmit`, `eslint` sạch. Đăng nhập bằng tài khoản có mật khẩu tạm → chuyển sang bước đặt mật khẩu & PIN không còn lỗi console.
+
+---
+
+## 23/11/2026 — Nút vào trang quản trị từ trang của quán
+
+**Yêu cầu:** Owner chỉ cần nhớ domain của quán, từ trang quán có nút đi tới trang quản trị.
+
+**Sửa:**
+| Sửa gì | Như thế nào | File |
+|---|---|---|
+| Nút trong menu bên trái | Thêm "Đăng nhập nhân viên / quản lý" (icon `faUserLock`) ở cuối menu, ngăn cách bằng một đường kẻ, dẫn tới `/admin/login` | `src/app/page.tsx` |
+| Nút ngoài màn hình chính | Khi mở domain mà không có QR bàn (`?t=`), banner hiện nút "Nhân viên / quản lý đăng nhập". Khách quét QR thì không thấy nút này | `src/app/page.tsx` |
+| Đường dẫn ngắn `/admin` | Chuyển sang `/admin/dashboard`. Chưa đăng nhập thì sang `/admin/login`; nhân viên hoặc bếp thì sang màn hình của họ | `src/app/admin/page.tsx` (mới) |
+
+Đăng nhập vẫn được bảo vệ đầy đủ (mật khẩu, PIN, phân quyền). Nút chỉ giúp đi tới trang đăng nhập.
+
+**Kiểm tra:** `tsc` và `eslint` OK. Trên dev server: `demo.localhost:3000/admin` trả 307 sang `/admin/dashboard`; trang `/` trả 200 và có đủ 2 nút.
+
+---
+
+## 23/11/2026 — Modal luôn căn giữa màn hình; quy tắc commit
+
+**Yêu cầu:**
+- Modal (ví dụ "Tạo quán mới") đang dính góc trên bên trái; phải luôn căn giữa màn hình.
+- Từ nay chủ sản phẩm tự đọc thay đổi và tự commit / merge.
+
+**Sửa:**
+- **Nguyên nhân:** preflight của Tailwind CSS 4 đặt `margin: 0` cho mọi phần tử, làm mất `margin: auto` mặc định của `<dialog>` modal.
+- **Cách sửa:** `dialog.app-dialog` trong `src/app/globals.css` thêm `position: fixed; inset: 0; margin: auto; height: fit-content`.
+- **Phạm vi:** áp dụng cho mọi modal dùng component `Dialog`: master (tạo quán, mật khẩu tạm), owner (món, danh mục, bàn, QR, nhân viên, OTP), nhân viên (phiên bàn, xác nhận PIN), bếp (hết món).
+- Giỏ hàng của khách đã căn giữa sẵn (`m-auto`). Menu điều hướng của khách vẫn là drawer trượt từ bên trái, đúng thiết kế.
+- **Quy tắc commit:** đã hoàn tác commit `4a50f33` của module 1 bằng `git reset HEAD~1`. Code giữ nguyên, toàn bộ thay đổi nằm trong working tree trên nhánh `module/01-platform-master` để chủ sản phẩm đọc và tự commit.
+
+---
+
+## 23/11/2026 — Module 1: Quản trị nền tảng (master)
+
+**Yêu cầu:**
+- Làm theo kiểu cuốn chiếu: làm xong hẳn từng module.
+- Tạo tài khoản master `master` với email OTP là email cá nhân của chủ sản phẩm (không ghi vào repo) và mật khẩu ngẫu nhiên 12 ký tự (đổi sau khi đăng nhập).
+- Mọi mật khẩu phải được băm; không API nào được trả kèm thông tin bảo mật.
+- Trang master ở `admin_master.domain`.
+- Quán tạm ngưng vẫn cho owner xem và xuất dữ liệu.
+
+**Điều chỉnh:** dấu `_` không hợp lệ trong tên miền (trình duyệt và chứng chỉ HTTPS từ chối), nên dùng **`admin-master.<domain>`**. Dev là `admin-master.localhost:3000`.
+
+### 1. Database
+- Migration nền tảng **0002_master_login**:
+  - đăng nhập bằng `username` (bỏ `login_email`);
+  - các cột `must_change_password`, `failed_login_attempts`, `locked_until`, `password_changed_at`;
+  - bảng `platform_sessions`;
+  - giới hạn 5 lần nhập OTP;
+  - giữ chỗ subdomain `admin-master` và `master`;
+  - thêm cột `tenants.owner_email`.
+- Câu SQL thống kê tách ra `db/queries/tenant_daily_stats.sql` và `upsert_tenant_daily_stats.sql`, dùng chung cho app và cron.
+- Đã tạo tài khoản master `master` bằng `npm run platform:create-admin`. DB chỉ lưu hash scrypt của mật khẩu và 10 mã khôi phục.
+- Lúc viết migration có một chú thích sai cho cột `owner_email`. File chưa được đẩy đi đâu nên tôi sửa lại và cập nhật checksum trong `saas_platform` local.
+
+### 2. Server
+| File | Nội dung |
+|---|---|
+| `src/proxy.ts` (mới) | Tách host: master chỉ phục vụ `/platform/**` và `/api/platform/**`; host của quán không thấy 2 đường này |
+| `src/lib/platform/{host,auth,audit,provision,stats,page-auth}.ts` (mới) | Nhận diện host; phiên master (cookie `bn_master`, DB lưu SHA-256, 8 giờ, tự thoát sau 30 phút không thao tác); OTP; log nền tảng kèm ghi vào log của quán; tạo quán (runner TS cùng thuật toán checksum với CLI); thu thập số liệu |
+| `src/app/api/platform/*` (11 route mới) | login → verify OTP (hoặc mã khôi phục), logout, me, password, email-change (2 bước), recovery-codes, tenants (danh sách, tạo), tenants/[id] (chi tiết, tạm ngưng / mở lại), reset-owner |
+| `src/lib/tenant.ts`, `auth.ts`, `page-auth.ts` | Thêm chế độ `allowSuspended`. Quán tạm ngưng: chỉ owner đăng nhập được; chỉ chạy các route khai báo cho phép (đăng nhập, xem, OTP, xuất dữ liệu); còn lại trả `403 tenant_suspended` |
+| `src/app/api/admin/export` (mới) | CSV (BOM cho Excel): phiếu, thanh toán, món, thực đơn, nhật ký (cần OTP); có ghi log |
+| `src/lib/mailer.ts` | `MAIL_TRANSPORT=file` cho dev/test (bị chặn ở production); thêm hàm `maskEmail` |
+| `src/lib/http.ts`, `page-auth.ts` | **Sửa lỗi có từ lượt trước:** wrapper bắt mất lỗi nội bộ của Next khi prerender GET route (`headers()`/`cookies()`), log ra "Unhandled API error". Sửa bằng `unstable_rethrow` |
+| `src/app/api/staff/board` | **Bảo mật:** không trả `qr_token` cho nhân viên nữa (chỉ owner cần để in QR) |
+| `scripts/create-platform-admin.mjs`, `collect-stats.mjs` (mới) | Tạo master (mật khẩu tạm + 10 mã khôi phục, in đúng 1 lần); cron thu thập số liệu |
+
+### 3. Giao diện
+- **Master (mới):**
+  - `/platform/login`: mật khẩu → OTP, hoặc mã khôi phục.
+  - `/platform`: dashboard tổng và form tạo quán.
+  - `/platform/tenants/[id]`: chi tiết quán, tạm ngưng / mở lại, cấp lại mật khẩu owner, lịch sử truy cập.
+  - `/platform/account`: đổi mật khẩu (bắt buộc lần đầu), đổi email OTP 2 bước, mã khôi phục.
+  - Dùng chung style với trang quản trị của quán (`ui`, `Dialog`, `CodeInput`) và icon FontAwesome.
+- **Owner:** banner "Quán đang tạm ngưng" trong `AdminShell`; khối **Xuất dữ liệu** trong Cài đặt.
+
+### Kiểm tra
+- `tsc` OK, `eslint` 0 lỗi, `npm run build` OK, không còn log "Unhandled API error".
+- **E2E module 1: 52/52** (`tests/e2e-platform.test.mjs`), chạy trên database nền tảng riêng `saas_platform_e2e`, email ghi ra file để đọc OTP. Gồm:
+  - tách host;
+  - đăng nhập mật khẩu → OTP, bắt đổi mật khẩu tạm, chính sách 12 ký tự, DB chỉ có hash;
+  - tạo quán, chặn subdomain dành riêng hoặc trùng;
+  - cấp lại mật khẩu owner (mật khẩu cũ mất hiệu lực, có email báo);
+  - log của quán ghi lại các truy cập của master;
+  - tạm ngưng: khách và nhân viên bị chặn, owner xem và xuất CSV được nhưng không sửa được; mở lại;
+  - đổi email 2 bước; mã khôi phục dùng 1 lần;
+  - **quét 47 response: không có hash, token hay mật khẩu nào bị lộ**;
+  - log nền tảng bất biến; sai 5 lần thì khoá.
+- **Hồi quy:** E2E cũ 58/58 và test luật DB 53/53 vẫn đạt.
+- Dev server của chủ sản phẩm đang chạy ở cổng 3000 (Next 16 không cho chạy 2 dev server trên cùng thư mục), nên test chạy từ bản sao project ở cổng 3100. Đã xoá bản sao, `saas_platform_e2e` và các database quán test.
+
+### Cần chủ sản phẩm làm để duyệt module
+1. Mở http://admin-master.localhost:3000/platform/login và đăng nhập `master`.
+2. Để nhận OTP qua Gmail thật, cấu hình `SMTP_HOST=smtp.gmail.com`, `SMTP_PORT=465`, `SMTP_USER`, `SMTP_PASS` (mật khẩu ứng dụng) trong `.env.local`. Dev chưa có SMTP thì dùng mã khôi phục, hoặc Mailpit, hoặc `MAIL_TRANSPORT=file`.
+3. Đổi mật khẩu, thử tạo quán, tạm ngưng / mở lại, cấp lại mật khẩu owner.
+
+---
+
 ## 22/11/2026 — Xoá schema cũ, viết lại toàn bộ API và module theo đặc tả, bổ sung giao diện còn thiếu
 
 **Yêu cầu:**

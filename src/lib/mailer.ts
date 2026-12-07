@@ -1,16 +1,19 @@
+import { appendFile } from "node:fs/promises";
 import nodemailer, { type Transporter } from "nodemailer";
 
 export class MailNotConfiguredError extends Error {
-    constructor() {
-        super("Chưa cấu hình SMTP_HOST.");
+    constructor(message = "Chưa cấu hình SMTP_HOST.") {
+        super(message);
     }
 }
 
 let transporter: Transporter | null = null;
 
 /**
- * SMTP transporter. Development mặc định gửi vào Mailpit (localhost:1025, xem docker-compose.yml);
- * production bắt buộc cấu hình SMTP_HOST / SMTP_PORT / SMTP_USER / SMTP_PASS.
+ * Gửi email:
+ * - Mặc định SMTP (production bắt buộc SMTP_HOST/SMTP_PORT/SMTP_USER/SMTP_PASS; development mặc định localhost:1025 = Mailpit).
+ * - MAIL_TRANSPORT=file (chỉ development/test): ghi email vào MAIL_FILE (JSON mỗi dòng) — dùng khi chưa có SMTP
+ *   và cho test tự động đọc mã OTP. Bị chặn ở production.
  */
 function getTransporter() {
     if (transporter) return transporter;
@@ -27,12 +30,19 @@ function getTransporter() {
 }
 
 export async function sendMail(message: { to: string; subject: string; html: string; text: string }) {
-    return getTransporter().sendMail({
-        from: process.env.MAIL_FROM ?? "Bếp Nhà <no-reply@bepnha.local>",
-        ...message,
-    });
+    const from = process.env.MAIL_FROM ?? "Bếp Nhà <no-reply@bepnha.local>";
+    if (process.env.MAIL_TRANSPORT === "file") {
+        if (process.env.NODE_ENV === "production") throw new MailNotConfiguredError("MAIL_TRANSPORT=file không được dùng ở production.");
+        const file = process.env.MAIL_FILE ?? ".mail-outbox.jsonl";
+        await appendFile(file, JSON.stringify({ at: new Date().toISOString(), from, ...message }) + "\n", "utf8");
+        return;
+    }
+    await getTransporter().sendMail({ from, ...message });
 }
 
 export function isValidEmail(value: string) {
     return value.length <= 254 && /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(value);
 }
+
+/** Che email khi hiển thị/ghi log: nguyenvana@gmail.com → n***@gmail.com */
+export const maskEmail = (email: string) => email.replace(/^(.).*(@.*)$/, "$1***$2");

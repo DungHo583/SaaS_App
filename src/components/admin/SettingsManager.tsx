@@ -1,6 +1,6 @@
 "use client";
 
-import { faBuildingColumns, faFloppyDisk, faSliders, faStore, faUserShield } from "@fortawesome/free-solid-svg-icons";
+import { faBuildingColumns, faDownload, faFileExport, faFloppyDisk, faSliders, faStore, faUserShield } from "@fortawesome/free-solid-svg-icons";
 import { FontAwesomeIcon } from "@fortawesome/react-fontawesome";
 import { useState } from "react";
 import AdminShell from "@/components/admin/AdminShell";
@@ -80,9 +80,7 @@ export default function SettingsManager({ initialSettings, owner }: {
             inventoryEnabled: form.get("inventoryEnabled") === "on",
             inventoryBlocking: form.get("inventoryBlocking") === "on",
             junkRoundMinutes: Number(form.get("junkRoundMinutes")),
-            idleLogoutSeconds: Number(form.get("idleLogoutSeconds")),
             pinMaxAttempts: Number(form.get("pinMaxAttempts")),
-            shiftMaxHours: Number(form.get("shiftMaxHours")),
         }, setConfigStatus, "Đã lưu cấu hình quy trình.");
     }
 
@@ -154,10 +152,9 @@ export default function SettingsManager({ initialSettings, owner }: {
                         ))}
                         <div className="grid gap-3 sm:grid-cols-2">
                             <div><label htmlFor="junkRoundMinutes" className={ui.label}>Phút chờ trước khi thành order rác</label><input id="junkRoundMinutes" name="junkRoundMinutes" type="number" min={1} max={120} defaultValue={settings.junk_round_minutes} className={ui.input} /></div>
-                            <div><label htmlFor="idleLogoutSeconds" className={ui.label}>Giây không thao tác thì khoá PIN</label><input id="idleLogoutSeconds" name="idleLogoutSeconds" type="number" min={15} max={3600} defaultValue={settings.idle_logout_seconds} className={ui.input} /></div>
                             <div><label htmlFor="pinMaxAttempts" className={ui.label}>Số lần nhập sai PIN tối đa</label><input id="pinMaxAttempts" name="pinMaxAttempts" type="number" min={3} max={10} defaultValue={settings.pin_max_attempts} className={ui.input} /></div>
-                            <div><label htmlFor="shiftMaxHours" className={ui.label}>Thời lượng ca đăng nhập (giờ)</label><input id="shiftMaxHours" name="shiftMaxHours" type="number" min={1} max={24} defaultValue={settings.shift_max_hours} className={ui.input} /></div>
                         </div>
+                        <p className={ui.hint}>Ca đăng nhập tự kết thúc lúc 23:59 mỗi ngày. Màn hình chỉ khoá khi bấm nút ổ khoá trên thanh tiêu đề (mở lại bằng PIN).</p>
                         <StatusLine status={configStatus} />
                         <button type="submit" className={ui.primary}><FontAwesomeIcon icon={faFloppyDisk} /> Lưu cấu hình</button>
                     </form>
@@ -179,6 +176,14 @@ export default function SettingsManager({ initialSettings, owner }: {
                         <StatusLine status={profileStatus} />
                         <button type="submit" className={ui.primary}><FontAwesomeIcon icon={faFloppyDisk} /> Lưu hồ sơ</button>
                     </form>
+                </Section>
+                <Section icon={faFileExport} title="Xuất dữ liệu (CSV, mở bằng Excel)">
+                    <p className="mb-4 text-sm text-[#806d62]">Dữ liệu của quán thuộc về quán. Xuất được cả khi quán bị tạm ngưng dịch vụ. Xuất nhật ký cần OTP (mở ở mục Nhật ký trước).</p>
+                    <div className="grid gap-2 sm:grid-cols-2">
+                        {[["bills", "Phiếu thanh toán (từng dòng)"], ["payments", "Các khoản thanh toán"], ["items", "Món đã gọi"], ["menu", "Thực đơn"], ["audit", "Nhật ký hoạt động"]].map(([type, label]) => (
+                            <a key={type} href={`/api/admin/export?type=${type}`} download className={ui.secondary}><FontAwesomeIcon icon={faDownload} /> {label}</a>
+                        ))}
+                    </div>
                 </Section>
             </div>
 

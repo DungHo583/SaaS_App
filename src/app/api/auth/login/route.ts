@@ -13,7 +13,7 @@ export const POST = route(async (request) => {
     const body = await readJson(request);
     const username = text(body.username, { max: 32, required: true, label: "Username" }).toLowerCase();
     const password = text(body.password, { max: 128, required: true, label: "Mật khẩu" });
-    const { tenant, db } = await getTenantDb();
+    const { tenant, db } = await getTenantDb({ allowSuspended: true });
     const settings = await loadSettings(db);
     const meta = await requestMeta();
 
@@ -25,6 +25,9 @@ export const POST = route(async (request) => {
     if (failures.rows[0].count >= 10) throw new HttpError(429, "Đăng nhập sai quá nhiều lần. Vui lòng thử lại sau 15 phút.");
 
     const account = (await db.query("SELECT * FROM accounts WHERE username = $1", [username])).rows[0];
+    if (tenant.status === "suspended" && account?.account_type !== "owner") {
+        throw new HttpError(403, "Quán đang tạm ngưng dịch vụ: chỉ owner được đăng nhập để xem và xuất dữ liệu.", "tenant_suspended");
+    }
     if (!account || !account.is_active || !verifySecret(password, account.password_hash)) {
         await audit(db, { type: "system" }, {
             action: "auth.login_failed",
@@ -67,10 +70,13 @@ export const POST = route(async (request) => {
             return { blocked: "Thiết bị mới cần owner duyệt trước khi đăng nhập. Hãy báo owner duyệt trong mục Nhân viên." };
         }
 
+        // Ca kéo dài đến 23:59:59 cùng ngày (giờ của quán). +1 giây để đăng nhập đúng 23:59:59 vẫn sang ngày kế.
         const shift = (await client.query(
             `INSERT INTO shifts (account_id, device_id, token_hash, expires_at)
-             VALUES ($1, $2, $3, now() + make_interval(hours => $4)) RETURNING id`,
-            [account.id, device.id, sha256(shiftToken), settings.shift_max_hours],
+             VALUES ($1, $2, $3,
+                     (date_trunc('day', (now() + interval '1 second') AT TIME ZONE $4) + interval '1 day' - interval '1 second') AT TIME ZONE $4)
+             RETURNING id, expires_at`,
+            [account.id, device.id, sha256(shiftToken), settings.timezone],
         )).rows[0];
         await client.query("UPDATE accounts SET last_login_at = now() WHERE id = $1", [account.id]);
         await audit(client, actor, {
@@ -79,7 +85,7 @@ export const POST = route(async (request) => {
             entityId: shift.id,
             after: { new_device: isNewDevice, first_login: account.must_change_password },
         });
-        return { alert: isNewDevice && Boolean(hadDevices) };
+        return { alert: isNewDevice && Boolean(hadDevices), expiresAt: shift.expires_at as Date };
     });
 
     if ("blocked" in result && result.blocked) {
@@ -88,7 +94,9 @@ export const POST = route(async (request) => {
     }
 
     store.set(DEVICE_COOKIE, deviceToken, cookieOptions(60 * 60 * 24 * 365));
-    store.set(SHIFT_COOKIE, shiftToken, cookieOptions(settings.shift_max_hours * 3600));
+    // Cookie hết hạn cùng lúc với ca (23:59:59); server vẫn kiểm tra shifts.expires_at.
+    const shiftSeconds = "expiresAt" in result && result.expiresAt ? Math.ceil((new Date(result.expiresAt).getTime() - Date.now()) / 1000) : 0;
+    store.set(SHIFT_COOKIE, shiftToken, cookieOptions(Math.max(1, shiftSeconds)));
 
     if (result.alert) {
         // Cảnh báo đăng nhập trên thiết bị mới cho owner và nhân viên (best effort: không chặn đăng nhập nếu lỗi mail).

@@ -27,6 +27,7 @@ npm run db:up                 # PostgreSQL trong Docker
 npm run db:migrate:platform   # tạo database nền tảng saas_platform
 npm run tenant:create -- demo "Bếp Nhà" chuquan "Chủ quán" chuquan@example.com --demo
 #   → in ra MẬT KHẨU TẠM của owner (chỉ hiện 1 lần)
+npm run platform:create-admin -- master <email_cua_ban>   # tài khoản master: in mật khẩu tạm + 10 mã khôi phục
 npm run mail:up               # (tuỳ chọn) Mailpit nhận email dev tại http://localhost:8025
 npm run dev
 ```
@@ -35,11 +36,12 @@ Mở (Chrome/Edge/Firefox tự trỏ `*.localhost` về máy của bạn):
 
 | Trang | Địa chỉ |
 |---|---|
-| Đăng nhập (owner, nhân viên, bếp) | http://demo.localhost:3000/admin/login |
+| Đăng nhập (owner, nhân viên, bếp) | http://demo.localhost:3000/admin/login (hoặc gõ ngắn `/admin`; menu ☰ của trang quán có mục "Đăng nhập nhân viên / quản lý") |
 | Quản trị owner | http://demo.localhost:3000/admin/dashboard |
 | Vận hành nhân viên | http://demo.localhost:3000/staff |
 | Khu vực bếp | http://demo.localhost:3000/staff/kitchen |
 | Khách gọi món | QR của bàn trong mục **Bàn ăn** → `http://demo.localhost:3000/?t=<qr_token>` |
+| **Quản trị nền tảng (master)** | http://admin-master.localhost:3000/platform/login |
 
 Ở development, mở `http://localhost:3000` (không có subdomain) sẽ dùng quán `DEV_TENANT_SLUG` (mặc định `demo`).
 
@@ -53,7 +55,8 @@ Lần đăng nhập đầu: dùng mật khẩu tạm, hệ thống bắt đổi 
 | `TENANT_DATABASE_URL_TEMPLATE` | `postgresql://saas_app:saas_app_dev@localhost:5432/{db}` | Database từng quán (`{db}` = `tenant_<slug>`) |
 | `APP_BASE_DOMAIN` | `localhost` | Domain gốc: quán = `<slug>.<APP_BASE_DOMAIN>` |
 | `DEV_TENANT_SLUG` | `demo` | Quán dùng khi không có subdomain (chỉ development) |
-| `SMTP_HOST`, `SMTP_PORT`, `SMTP_USER`, `SMTP_PASS`, `MAIL_FROM` | `localhost:1025` (Mailpit) | Gửi OTP, cảnh báo thiết bị mới, phiếu thanh toán. Production bắt buộc có |
+| `SMTP_HOST`, `SMTP_PORT`, `SMTP_USER`, `SMTP_PASS`, `MAIL_FROM` | `localhost:1025` (Mailpit) | Gửi OTP, cảnh báo thiết bị mới, phiếu thanh toán. Production bắt buộc có. Gmail: `smtp.gmail.com`, cổng `465`, mật khẩu ứng dụng |
+| `MAIL_TRANSPORT=file`, `MAIL_FILE` | — | **Chỉ dev/test:** ghi email ra file (mặc định `.mail-outbox.jsonl`) khi chưa có SMTP; bị chặn ở production |
 
 `DATABASE_URL` và `SESSION_SECRET` của bản cũ **không còn dùng**.
 
@@ -65,6 +68,7 @@ npm run build                 # build production
 npm run db:migrate:tenants    # chạy migration mới cho MỌI quán
 npm run db:test               # 53 test luật nghiệp vụ ở tầng DB (trên tenant_demo)
 npm run test:e2e -- <file>    # 58 bước E2E qua HTTP (xem tests/e2e-flow.test.mjs)
+npm run test:e2e:platform -- <file>  # 52 bước E2E module master (xem đầu file tests/e2e-platform.test.mjs)
 ```
 
 ## Bảo mật

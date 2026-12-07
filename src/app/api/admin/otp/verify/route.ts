@@ -5,7 +5,7 @@ import { verifyOtp, type OtpPurpose } from "@/lib/otp";
 
 /** Xác thực OTP → cấp quyền 15 phút cho mục đích tương ứng. */
 export const POST = route(async (request) => {
-    const actor = await requireActor("admin");
+    const actor = await requireActor("admin", { allowSuspended: true });
     const body = await readJson(request);
     const purpose = body.purpose as OtpPurpose;
     if (!["view_audit", "change_bank_account"].includes(purpose)) throw new HttpError(400, "Mục đích OTP không hợp lệ.");

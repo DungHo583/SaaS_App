@@ -3,7 +3,7 @@
 Trạng thái: **ĐÃ TRIỂN KHAI** phần P0–P2 (22/11/2026). Tạo ngày 22/11/2026, cập nhật theo câu trả lời Q1–Q9. Phần chưa làm: xem [IMPLEMENTATION_STATUS.md](IMPLEMENTATION_STATUS.md#chưa-thực-hiện).
 Đây là nguồn chuẩn cho các thiết kế và code tiếp theo. Mọi thay đổi quyết định đều phải cập nhật vào file này và ghi vào [CHANGELOG.md](CHANGELOG.md).
 
-Ký hiệu: ✅ đã chốt · 💡 đề xuất, chờ chủ sản phẩm duyệt · ❓ câu hỏi mở (xem mục 13).
+Ký hiệu: ✅ đã chốt · 💡 đề xuất, chờ chủ sản phẩm duyệt · ❓ câu hỏi mở (xem mục 13) · 💤 hoãn, ngoài phase 1 (xem mục 14).
 
 ---
 
@@ -13,6 +13,11 @@ Ký hiệu: ✅ đã chốt · 💡 đề xuất, chờ chủ sản phẩm duy�
 - ✅ **Khách gọi món** chỉ cần có mạng và mở đường dẫn trên trình duyệt điện thoại (quét QR), không cài app.
 - ✅ **Nhân viên, bếp, owner** sau này dùng app mobile. **Giai đoạn hiện tại làm toàn bộ trên web**; app mobile để giai đoạn sau. Vì vậy API phải thiết kế để web và app mobile dùng chung.
 - ✅ Khách hàng mục tiêu đầu tiên là **hộ kinh doanh** quán ăn, nhà hàng nhỏ lẻ, hộ gia đình chưa chuyển đổi số. Giá thuê thấp, nên chi phí hạ tầng phải thấp nhất có thể.
+- ✅ **Đối tượng mục tiêu (chốt 23/11/2026): nhà hàng, quán ăn là hộ kinh doanh nhỏ, có từ 10 nhân viên trở xuống, ít bộ phận** (thường chỉ có phục vụ/order, bếp, thu ngân; owner kiêm quản lý). Mọi quy trình phải vừa với quy mô này:
+  - Ưu tiên **quy trình vận hành** (gọi món → bếp → phục vụ → thanh toán) chạy đúng, ít bước, dễ dạy cho nhân viên mới.
+  - Một người kiêm nhiều việc là bình thường, nên phân quyền theo vai trò nhưng không bắt chia nhiều bộ phận hay nhiều cấp duyệt.
+  - Tính năng tiện ích (quản lý khách hàng, tích điểm, đánh giá, marketing...) **không làm trong phase 1**. Các ý tưởng này ghi ở **mục 14** để làm vào lúc khác.
+  - Khi cân nhắc một tính năng mới, hỏi: "Quán 3–10 người có cần và có thời gian dùng không?" Nếu không thì đưa vào mục 14.
 - ✅ Hai loại đăng ký: **quán độc lập** và **chuỗi**. Chuỗi có thêm cấp quản trị chung ở trên các owner. **Giai đoạn đầu chỉ làm quán độc lập.**
 - ✅ **Một app (một codebase, một lần deploy), mỗi quán một database riêng, truy cập qua subdomain riêng** (`ten-quan.<domain>`).
   - Có thêm một database điều khiển (`platform`), chứa danh sách quán, gói thuê, trạng thái và số liệu tổng hợp cho dashboard của quản trị nền tảng.
@@ -96,10 +101,10 @@ Mỗi thao tác: chọn bàn → chọn vai trò → làm → [Hoàn thành] ho�
 Nút [Khu vực bếp] luôn nằm phía trên danh sách bàn (chỉ tài khoản bếp dùng được)
 ```
 - ✅ Trong một ca, các thao tác chỉ cần nhập PIN. Phiên kết thúc khi bấm "Hoàn thành". "Tiếp tục order bàn khác" giữ nguyên danh tính để order nhiều bàn liền mạch.
-- 💡 Nếu không thao tác trong 60 giây thì tự thoát về màn hình nhập PIN. Việc này tránh trường hợp người trước để máy lại và người sau làm dưới tên người trước.
+- ✅ (đổi 23/11/2026) **Không tự khoá khi không thao tác.** Màn hình chỉ khoá khi bấm **nút ổ khoá** trên header (cạnh thông tin cá nhân); mở lại bằng PIN. Người dùng tự khoá khi rời máy để người sau không làm dưới tên mình.
 - 💡 **Thiết bị dùng chung** (một tablet ở quầy): nhiều nhân viên cùng đăng nhập ca trên một máy. Mỗi thao tác thì **chọn tên rồi nhập PIN**. Không nhận diện người dùng chỉ bằng PIN, vì PIN có thể trùng và dễ đoán.
 - 💡 Nhập sai PIN 5 lần thì khoá PIN, phải đăng nhập lại bằng mật khẩu.
-- 💡 Ca tự hết hạn sau tối đa 14 giờ, hoặc khi nhân viên chấm công ra (nếu bật chấm công).
+- ✅ (đổi 23/11/2026) Ca tự kết thúc lúc **23:59 cùng ngày** (theo múi giờ của quán), hoặc khi đăng xuất / chấm công ra (nếu bật chấm công). Hôm sau đăng nhập lại bằng mật khẩu.
 
 ### 3.3 Thiết bị
 - ✅ Đăng nhập trên thiết bị mới thì phải đi lại từ đầu (mật khẩu rồi PIN), và hệ thống gửi cảnh báo cho owner và email của nhân viên (nếu có).
@@ -292,15 +297,21 @@ có liên kết tới phiếu gốc. Không bao giờ sửa trực tiếp phiế
 - ✅ Không ai được sửa hoặc xoá log. Database chặn bằng trigger. 💡 Thêm **chuỗi băm** (mỗi dòng chứa hash của dòng trước) để phát hiện nếu có người sửa trực tiếp vào database.
 - ✅ Owner xem log bằng **mã OTP gửi qua email hoặc SMS**. 💡 Mã OTP cho phép xem log trong 15 phút. **Bản thân việc xem log cũng được ghi log.**
 - Mỗi dòng log gồm: thời điểm, người thực hiện, vai trò lúc thực hiện, thiết bị, IP, hành động, đối tượng bị tác động, giá trị trước và sau, phiên bàn, lý do (nếu có).
-- Log của khách chỉ lưu ID ẩn danh của thiết bị, không lưu dữ liệu cá nhân (theo Nghị định 13/2023).
+- Log của khách chỉ lưu ID ẩn danh của thiết bị, không lưu dữ liệu cá nhân (theo Nghị định 13/2023). Nếu sau này làm mục 14.1 thì log ghi thêm ID khách và SĐT đã che.
 - ✅ (Q8) Thời gian lưu log: **10 năm** cho log liên quan tiền và chứng từ, **2 năm** cho phần còn lại.
 
-## 9. Quản trị nền tảng
-- ✅ Đăng nhập bằng mật khẩu + OTP gửi về email cá nhân của quản trị nền tảng.
-- ✅ **Đổi email nhận OTP:** xác thực OTP ở email cũ, sau đó xác thực OTP ở email mới. Chỉ khi cả hai bước thành công thì mới đổi.
-- 💡 Có **mã khôi phục dự phòng**, in ra giấy và cất riêng, dùng khi mất quyền truy cập cả hai email.
-- 💡 Mã OTP hết hạn sau 5 phút, chỉ dùng được một lần, và giới hạn số lần gửi.
-- ✅ Dashboard tổng: một job định kỳ đọc từng database của các quán và ghi số liệu vào database `platform`.
+## 9. Quản trị nền tảng (master) — ✅ đã triển khai (Module 1, 23/11/2026)
+- ✅ Trang master ở **`admin-master.<domain>`** (dấu `_` không hợp lệ trong tên miền nên dùng `-`). Dev: `admin-master.localhost:3000`. Trang/API master không tồn tại trên subdomain của quán và ngược lại.
+- ✅ Duy nhất 1 tài khoản master đang hoạt động, đăng nhập bằng **username** + mật khẩu, rồi **OTP 6 số gửi về email cá nhân**.
+  - Lần đầu dùng mật khẩu tạm 12 ký tự và bắt buộc đổi; mật khẩu master tối thiểu 12 ký tự, đủ chữ hoa, thường, số, ký tự đặc biệt.
+  - Sai mật khẩu 5 lần → khoá 15 phút. Phiên hết hạn sau 8 giờ hoặc 30 phút không thao tác. Đổi mật khẩu → kết thúc các phiên khác và gửi email báo.
+- ✅ **Đổi email nhận OTP:** mật khẩu hiện tại → OTP ở email cũ → OTP ở email mới → hoàn tất. Email cũ nhận thông báo.
+- ✅ **10 mã khôi phục** (dạng `XXXXX-XXXXX`, mỗi mã dùng 1 lần) để đăng nhập khi mất email. Dùng mã thì có email cảnh báo. Tạo lại bộ mới cần mật khẩu.
+- ✅ OTP hết hạn sau 5 phút, tối đa 5 lần nhập, tối đa 6 mã / 10 phút.
+- ✅ Master: tạo quán trên giao diện (tự tạo database, migration, owner với mật khẩu tạm hiện 1 lần); tạm ngưng / mở lại (bắt buộc lý do, email báo owner); **cấp lại mật khẩu owner** (bắt buộc lý do, email báo owner); xem chi tiết quán.
+- ✅ Mọi lần master truy cập hoặc thao tác trên một quán đều ghi vào **log của quán đó** (owner thấy trong Nhật ký) và log nền tảng.
+- ✅ **Quán tạm ngưng (Q đã chốt):** khách và nhân viên bị chặn, ca của nhân viên bị kết thúc. Owner vẫn đăng nhập, **xem và xuất dữ liệu** (CSV), không sửa được gì.
+- ✅ Dashboard tổng: số liệu từng quán theo ngày (doanh thu, phiếu, thất thoát) + mỏ neo chuỗi log. Thu thập mỗi khi mở dashboard, và bằng cron `npm run platform:collect-stats`.
 
 ## 10. Rủi ro cần ghi rõ cho khách hàng (đưa vào hợp đồng hoặc hướng dẫn sử dụng)
 - Hệ thống cần internet. Thiết bị của nhân viên nên có **SIM 4G** để vẫn chạy khi wifi của quán mất (mất điện thì router cũng tắt). Tablet chỉ có wifi sẽ mất kết nối khi router tắt.
@@ -354,3 +365,48 @@ Code hiện tại (bảng `admin_users`, `staff_users`, khoá `SERIAL`, xoá c�
 | Q1–Q3, Q5–Q8 | ✅ Đã chốt ngày 22/11/2026 (ghi chú `(Qn)` trong các mục ở trên) |
 | Q4 | ✅ Đã chốt config mặc định BẬT. ⏳ Quy trình khi TẮT config: chủ sản phẩm bổ sung sau |
 | Q9 | ✅ Mã giảm giá chỉ owner phát hành, làm sau. Giảm theo % làm sau. Chưa làm voucher |
+| Q10 | 💤 Hoãn cùng mục 14.1: giữ danh bạ khách bao lâu (đề xuất: tự xoá khi 24 tháng không quay lại)? Có cần dòng thông báo dưới form không? Chốt khi đưa mục 14.1 vào kế hoạch |
+
+## 14. Kế hoạch làm sau (chưa xếp lịch)
+
+Các tính năng tiện ích **ngoài phase 1**. Phase 1 tập trung vào quy trình vận hành cho quán nhỏ (mục 1). Ý tưởng ở đây được giữ lại để không mất, khi nào đưa vào kế hoạch thì chốt lại chi tiết và câu hỏi mở.
+
+| # | Tính năng | Ghi chú |
+|---|---|---|
+| 14.1 | Quản lý thông tin khách hàng | Đặc tả nháp bên dưới. Kéo theo Q10 |
+| 14.2 | Tích điểm theo SĐT | Cần 14.1 |
+| 14.3 | Đánh giá món | Cần 14.1 |
+
+### 14.1 Quản lý thông tin khách hàng (ý tưởng 23/11/2026 — hoãn, chưa xếp lịch)
+Mục đích: nhân viên biết tên để xưng hô, biết sinh nhật, nhận ra khách quay lại; làm nền cho **tích điểm theo SĐT** và **đánh giá món** (Module 7).
+
+**Khách nhập gì**
+- ✅ Khách quét QR → hiện form **bắt buộc**: **Tên** (tối đa 40 ký tự) và **SĐT**. **Ngày sinh** tuỳ chọn.
+- ✅ SĐT: số di động Việt Nam 10 số, bắt đầu bằng 0 (chấp nhận `+84...`, hệ thống tự đổi về `0...`). Chưa xác thực OTP.
+- 💡 Phải điền xong mới gửi được món. Vẫn xem được thực đơn.
+- 💡 Cùng điện thoại quét lại (lần sau hoặc ở bàn khác) thì form **tự điền sẵn** thông tin lần trước, khách chỉ cần bấm xác nhận hoặc sửa.
+- 💡 Mỗi máy trong bàn điền thông tin của mình, nên một phiên bàn có thể có nhiều khách.
+
+**Lưu ở đâu**
+- ✅ Gắn vào **phiên bàn** (tên lúc đó, để nhân viên xưng hô).
+- ✅ Lưu **danh bạ khách hàng của quán** theo SĐT để lần sau nhận ra khách.
+- 💡 Cùng SĐT mà nhập tên khác lần trước: phiên dùng tên mới. Nhân viên thấy thêm "lần trước: <tên cũ>" để đối chiếu, phòng trường hợp dùng SĐT của người khác.
+
+**Ai thấy gì**
+- ✅ **Owner**: xem đầy đủ (tên, SĐT, ngày sinh, số lần đến, lần gần nhất), xuất CSV, sửa, xoá.
+- ✅ **Nhân viên và quản lý**: chỉ thấy SĐT đã che, giữ **2 số đầu và 3 số cuối**: `0912345678` → `09*****678`. Server che từ API, không che ở giao diện.
+- ✅ Màn order của nhân viên, trên mỗi bàn:
+  - tên khách;
+  - SĐT đã che;
+  - 🎂 **"Sinh nhật hôm nay"** nếu ngày và tháng sinh trùng hôm nay theo giờ của quán (sinh 29/2 thì năm không nhuận tính là 28/2);
+  - **"Khách quay lại · lần thứ N · lần trước dd/mm/yyyy"** nếu SĐT đã có trong danh bạ.
+- 💡 Khách **không bao giờ** xem được thông tin người khác. Server không trả dữ liệu đã lưu theo SĐT. Phần tự điền sẵn chỉ dựa vào chính máy đó (cookie ẩn danh `bn_guest`).
+
+**Dữ liệu cá nhân**
+- ✅ Chủ sản phẩm chốt: **không hỏi đồng ý trước**, vì chỉ lưu tên và SĐT. Ngày sinh do khách tự nguyện nhập.
+- ⚠️ Rủi ro: tên, SĐT và ngày sinh đều là dữ liệu cá nhân (Nghị định 13/2023; Luật Bảo vệ dữ liệu cá nhân 2025 có hiệu lực từ 01/01/2026 — **cần xác minh lại với luật sư**). Đề xuất tối thiểu: dưới form có một dòng thông báo không cần tick, ví dụ "Quán lưu tên và SĐT để phục vụ và tích điểm", kèm cách liên hệ quán để xoá. Owner xoá khách theo yêu cầu (xem Q10).
+- 💡 Log audit không ghi SĐT đầy đủ, chỉ ghi ID khách và SĐT đã che (mục 8). Owner mở danh bạ đầy đủ hoặc xuất CSV thì có ghi log.
+
+**Để dành cho module sau**
+- Tích điểm (Module 4/7): khi thanh toán, thu ngân chọn khách trong phiên (tên và SĐT đã che) để cộng điểm theo SĐT, đối chiếu tên với khách.
+- Đánh giá món (Module 7): gắn với khách và món đã gọi trong phiên.

@@ -100,11 +100,11 @@ export default function TablesManager({ initialTables }: { initialTables: Restau
     }
 
     return (
-        <AdminShell
-            title="Quản lý bàn ăn"
-            actions={<button type="button" onClick={() => { setEditing(null); setError(""); setOpen(true); }} className={`${ui.primary} min-h-11 text-sm`}><FontAwesomeIcon icon={faPlus} /> Thêm bàn</button>}
-        >
-            <p className="mb-5 text-sm text-[#806d62]">{tables.length} bàn · {tables.filter((table) => table.session_id).length} đang phục vụ</p>
+        <AdminShell title="Quản lý bàn ăn">
+            <div className="mb-5 flex flex-wrap items-center justify-between gap-3">
+                <p className="text-sm text-[#806d62]">{tables.length} bàn · {tables.filter((table) => table.session_id).length} đang phục vụ</p>
+                <button type="button" onClick={() => { setEditing(null); setError(""); setOpen(true); }} className={`${ui.primary} min-h-11 text-sm`}><FontAwesomeIcon icon={faPlus} /> Thêm bàn</button>
+            </div>
             <section className="grid gap-3 sm:grid-cols-2 xl:grid-cols-3">
                 {tables.map((table) => (
                     <article key={table.id} className={`${ui.card} p-4`}>

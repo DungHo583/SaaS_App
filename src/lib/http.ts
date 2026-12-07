@@ -1,3 +1,4 @@
+import { unstable_rethrow } from "next/navigation";
 import { NextResponse, type NextRequest } from "next/server";
 import { pgErrorCode } from "@/lib/db";
 
@@ -60,6 +61,8 @@ export function route<P = Record<string, never>>(handler: Handler<P>) {
         try {
             return await handler(request, await context.params);
         } catch (error) {
+            // Lỗi nội bộ của Next (prerender động, redirect, notFound) phải được ném tiếp, không đổi thành JSON.
+            unstable_rethrow(error);
             return toResponse(error);
         }
     };

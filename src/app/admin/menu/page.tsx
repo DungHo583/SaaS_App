@@ -7,7 +7,7 @@ export const instant = false;
 
 export default async function AdminMenuPage() {
     await connection();
-    const actor = await requirePageActor("admin");
+    const actor = await requirePageActor("admin", { allowSuspended: true });
     const { items, categories } = await listMenuAdmin(actor.db);
     return (
         <MenuManager

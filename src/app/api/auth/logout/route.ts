@@ -5,7 +5,7 @@ import { ok, route } from "@/lib/http";
 
 /** Kết thúc ca đăng nhập. */
 export const POST = route(async () => {
-    const actor = await getActor();
+    const actor = await getActor({ allowSuspended: true });
     if (actor) {
         await actor.db.query("UPDATE shifts SET ended_at = now(), end_reason = 'logout' WHERE id = $1", [actor.shift.id]);
         await audit(actor.db, auditActor(actor), { action: "auth.logout", entityType: "shift", entityId: actor.shift.id });

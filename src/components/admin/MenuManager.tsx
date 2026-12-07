@@ -132,13 +132,13 @@ export default function MenuManager({ initialItems, initialCategories }: { initi
     const badgeLabel = (badge: Badge | "" | null) => badge ? BADGE_LABELS[badge] : null;
 
     return (
-        <AdminShell
-            title="Quản lý thực đơn"
-            actions={<button type="button" onClick={() => openItemForm(null)} disabled={categories.length === 0} className={`${ui.primary} min-h-11 text-sm`}><FontAwesomeIcon icon={faPlus} /> Thêm món</button>}
-        >
+        <AdminShell title="Quản lý thực đơn">
             <div className="mb-5 flex flex-wrap items-center justify-between gap-3">
                 <p className="text-sm text-[#806d62]">{items.length} món · {categories.length} danh mục</p>
-                <button type="button" onClick={() => setCategoryManagerOpen(true)} className={ui.small}>Quản lý danh mục</button>
+                <div className="flex flex-wrap items-center gap-2">
+                    <button type="button" onClick={() => setCategoryManagerOpen(true)} className={ui.small}>Quản lý danh mục</button>
+                    <button type="button" onClick={() => openItemForm(null)} disabled={categories.length === 0} className={`${ui.primary} min-h-11 text-sm`}><FontAwesomeIcon icon={faPlus} /> Thêm món</button>
+                </div>
             </div>
             {categories.length === 0 && <p className={`${ui.error} mb-4`}>Chưa có danh mục. Tạo danh mục trước khi thêm món.</p>}
 

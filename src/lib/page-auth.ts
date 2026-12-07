@@ -1,4 +1,4 @@
-import { redirect } from "next/navigation";
+import { redirect, unstable_rethrow } from "next/navigation";
 import { getActor } from "@/lib/auth";
 import { HttpError } from "@/lib/http";
 import { can, type Capability } from "@/lib/permissions";
@@ -7,11 +7,12 @@ import { can, type Capability } from "@/lib/permissions";
  * Bảo vệ trang server-side: chưa đăng nhập → /admin/login; chưa đổi mật khẩu → bước đăng nhập lần đầu;
  * không đủ quyền → về màn hình phù hợp với tài khoản. PIN do <PinGate> phía client + API kiểm tra.
  */
-export async function requirePageActor(capability: Capability | Capability[]) {
+export async function requirePageActor(capability: Capability | Capability[], { allowSuspended = false } = {}) {
     let actor;
     try {
-        actor = await getActor();
+        actor = await getActor({ allowSuspended });
     } catch (error) {
+        unstable_rethrow(error);
         if (error instanceof HttpError) redirect("/admin/login");
         throw error;
     }

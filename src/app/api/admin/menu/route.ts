@@ -5,7 +5,7 @@ import { ok, readJson, route } from "@/lib/http";
 import { getMenuItem, listMenuAdmin, parseMenuItem } from "@/lib/menu";
 
 export const GET = route(async () => {
-    const actor = await requireActor("admin");
+    const actor = await requireActor("admin", { allowSuspended: true });
     return ok(await listMenuAdmin(actor.db));
 });
 

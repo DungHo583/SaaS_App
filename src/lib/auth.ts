@@ -12,7 +12,8 @@ import { getTenantDb, type Tenant } from "@/lib/tenant";
  * Xác thực nhân viên (BUSINESS_PROCESS mục 3):
  * - Ca đăng nhập: username + mật khẩu → bản ghi `shifts`, cookie bn_shift (token ngẫu nhiên, DB chỉ lưu SHA-256).
  * - Thiết bị: cookie bn_device dài hạn → `devices` (cảnh báo khi đăng nhập trên thiết bị mới).
- * - PIN: mỗi thao tác cần PIN đã xác thực trong `idle_logout_seconds` (shifts.pin_verified_at, trượt).
+ * - Ca kết thúc lúc 23:59:59 trong ngày (giờ của quán) hoặc khi đăng xuất.
+ * - PIN: mở khoá màn hình bằng PIN; PIN còn hiệu lực đến khi bấm nút ổ khoá (shifts.pin_verified_at = NULL) hoặc hết ca.
  * Cookie chỉ gắn với host (subdomain của quán), nên không dùng chéo giữa các quán.
  */
 export const SHIFT_COOKIE = "bn_shift";
@@ -58,10 +59,10 @@ export function cookieOptions(maxAge: number) {
 }
 
 /** Ca đăng nhập hiện tại (null nếu chưa đăng nhập / hết hạn / bị khoá). Không kiểm tra PIN. */
-export async function getActor(): Promise<Actor | null> {
+export async function getActor({ allowSuspended = false } = {}): Promise<Actor | null> {
     const token = (await cookies()).get(SHIFT_COOKIE)?.value;
     if (!token) return null;
-    const { tenant, db } = await getTenantDb();
+    const { tenant, db } = await getTenantDb({ allowSuspended });
     const result = await db.query(
         `SELECT s.id AS shift_id, s.device_id, s.pin_verified_at, s.expires_at, a.*
          FROM shifts s JOIN accounts a ON a.id = s.account_id
@@ -71,6 +72,8 @@ export async function getActor(): Promise<Actor | null> {
     const row = result.rows[0];
     if (!row) return null;
     const { shift_id, device_id, pin_verified_at, expires_at, ...account } = row;
+    // Quán tạm ngưng: chỉ owner còn dùng được (xem & xuất dữ liệu).
+    if (tenant.status === "suspended" && account.account_type !== "owner") return null;
     const meta = await requestMeta();
     return {
         tenant,
@@ -82,25 +85,22 @@ export async function getActor(): Promise<Actor | null> {
     };
 }
 
+/** Màn hình đang mở khoá (không tự hết hạn theo thời gian — chỉ khoá khi bấm nút ổ khoá). */
 export function pinIsFresh(actor: Actor) {
-    const verified = actor.shift.pin_verified_at;
-    return Boolean(verified) && Date.now() - new Date(verified as Date).getTime() < actor.settings.idle_logout_seconds * 1000;
+    return Boolean(actor.shift.pin_verified_at);
 }
 
 /**
- * Bắt buộc đăng nhập (+ PIN còn hiệu lực, + quyền). Gia hạn cửa sổ PIN khi hợp lệ.
+ * Bắt buộc đăng nhập (+ màn hình đã mở khoá bằng PIN, + quyền).
  * 401 = cần đăng nhập, 428 = cần đổi mật khẩu & đặt PIN, 423 = cần nhập PIN, 403 = không có quyền.
  */
-export async function requireActor(capability?: Capability, { requirePin = true } = {}): Promise<Actor> {
-    const actor = await getActor();
+export async function requireActor(capability?: Capability, { requirePin = true, allowSuspended = false } = {}): Promise<Actor> {
+    const actor = await getActor({ allowSuspended });
     if (!actor) throw new HttpError(401, "Phiên đăng nhập đã hết hạn. Vui lòng đăng nhập lại.", "login_required");
     if (actor.account.must_change_password) {
         throw new HttpError(428, "Cần đổi mật khẩu và đặt PIN trước khi làm việc.", "first_login_required");
     }
-    if (requirePin) {
-        if (!pinIsFresh(actor)) throw new HttpError(423, "Nhập PIN để tiếp tục.", "pin_required");
-        await actor.db.query("UPDATE shifts SET pin_verified_at = now() WHERE id = $1", [actor.shift.id]);
-    }
+    if (requirePin && !pinIsFresh(actor)) throw new HttpError(423, "Nhập PIN để tiếp tục.", "pin_required");
     if (capability && !can(actor.account, capability)) {
         throw new HttpError(403, "Tài khoản của bạn không có quyền thực hiện thao tác này.", "forbidden");
     }

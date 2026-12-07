@@ -17,7 +17,7 @@ Schema thực tế nằm trong migration; tài liệu này giải thích **vì s
 | Database | Vai trò | Trạng thái |
 |---|---|---|
 | ~~`saas_app`~~ | Schema cũ cho 1 quán | ❌ **Đã xoá** ngày 22/11/2026 |
-| `saas_platform` | Nền tảng: danh sách quán, quản trị nền tảng, OTP, số liệu tổng hợp | ✅ Schema version 0001 |
+| `saas_platform` | Nền tảng: danh sách quán, quản trị nền tảng, OTP, số liệu tổng hợp | ✅ Schema version 0002 (tài khoản `master` đã tạo) |
 | `tenant_demo` | Quán mẫu có dữ liệu demo | ✅ Schema version 0002 |
 
 > Toàn bộ API và giao diện đã chạy trên schema này (22/11/2026).
@@ -25,7 +25,13 @@ Schema thực tế nằm trong migration; tài liệu này giải thích **vì s
 | Migration quán | Nội dung |
 |---|---|
 | 0001_init | Toàn bộ schema (mục 5) |
-| 0002_shift_pin_window | `shifts.pin_verified_at`: cửa sổ PIN trượt — mỗi thao tác cần PIN xác thực trong `idle_logout_seconds` |
+| 0002_shift_pin_window | `shifts.pin_verified_at`: thời điểm mở khoá PIN của ca (NULL = đang khoá màn hình) |
+| 0003_shift_until_end_of_day | Bỏ `restaurant_settings.idle_logout_seconds` và `shift_max_hours`: ca kết thúc lúc 23:59:59 (theo `timezone` của quán), chỉ khoá màn hình khi bấm nút ổ khoá; rút hạn các ca đang mở về cuối ngày đăng nhập |
+
+| Migration nền tảng | Nội dung |
+|---|---|
+| 0001_init | tenants, chains, platform_admins, OTP, đổi email, mã khôi phục, tenant_daily_stats, platform_audit_log |
+| 0002_master_login | Đăng nhập bằng `username` (bỏ `login_email`), mật khẩu tạm, khoá khi sai nhiều lần, `platform_sessions`, giữ chỗ subdomain `admin-master`/`master`, `tenants.owner_email` |
 
 ## 2. Kiến trúc: một app, mỗi quán một database
 
@@ -106,7 +112,7 @@ Hash mật khẩu và PIN theo định dạng `scrypt$N$r$p$salt$hash`, **mỗi 
 
 | Bảng | Mục đích |
 |---|---|
-| `restaurant_settings` | **Chỉ một dòng** (`id = 1`). Gồm thông tin hiển thị; người bán (tên hộ kinh doanh, MST 10, 10-3 hoặc 12 số); tài khoản nhận chuyển khoản VietQR (`bank_bin` 6 số, `bank_account_no`); các config `confirm_all_customer_orders` (mặc định **bật**), `junk_round_minutes` (mặc định 10), `idle_logout_seconds` (60), `pin_max_attempts` (5), `shift_max_hours` (14), `require_device_approval`, `inventory_enabled`, `inventory_blocking`, `timezone` |
+| `restaurant_settings` | **Chỉ một dòng** (`id = 1`). Gồm thông tin hiển thị; người bán (tên hộ kinh doanh, MST 10, 10-3 hoặc 12 số); tài khoản nhận chuyển khoản VietQR (`bank_bin` 6 số, `bank_account_no`); các config `confirm_all_customer_orders` (mặc định **bật**), `junk_round_minutes` (mặc định 10), `pin_max_attempts` (5), `require_device_approval`, `inventory_enabled`, `inventory_blocking`, `timezone` |
 
 ### 5.3 Menu
 | Bảng | Ghi chú |
@@ -121,6 +127,16 @@ Hash mật khẩu và PIN theo định dạng `scrypt$N$r$p$salt$hash`, **mỗi 
 | `table_sessions` | Phiên ngồi. `order_type` gồm dine_in (mặc định), takeaway, delivery. Máy trạng thái ở mục 6.1. `opened_by` là nhân viên đã xác nhận hoặc mở bàn |
 | `session_tables` | Liên kết phiên với bàn. **Unique `(table_id) WHERE detached_at IS NULL`** đảm bảo mỗi bàn chỉ có một phiên đang mở. Khi chuyển bàn: tháo bàn cũ, gắn bàn mới với `reason = transfer`. Khi gộp bàn: gắn bàn của phiên B vào phiên A với `reason = merge`. Mang về và ship không gắn bàn nào |
 | `session_devices` | Máy khách đã tham gia phiên (`device_key_hash` ẩn danh). Nhân viên có thể loại máy lạ (`kicked_at/by`) |
+
+**Nháp cho tính năng làm sau — quản lý khách hàng (BUSINESS_PROCESS 14.1), ngoài phase 1, chưa có migration:**
+
+| Bảng | Ghi chú |
+|---|---|
+| `customers` | Danh bạ khách của quán. `phone` dạng chuẩn `0xxxxxxxxx`, CHECK `^0[35789][0-9]{8}$`, **unique**. `name`, `birth_date` (có thể NULL), `first_seen_at`, `last_seen_at`, `visit_count`, `deleted_at` (xoá theo yêu cầu thì ẩn danh hoá: xoá tên, SĐT, ngày sinh nhưng giữ ID để không gãy liên kết với phiếu và điểm) |
+| `session_customers` | Khách trong phiên: `session_id`, `customer_id`, `name_snapshot` (tên khách nhập lần này), `device_key_hash`, `joined_at`. Unique `(session_id, customer_id)` |
+| `customer_devices` | `device_key_hash` (từ cookie `bn_guest`) → `customer_id` lần gần nhất, chỉ dùng để tự điền form trên chính máy đó |
+
+API cho nhân viên và quản lý chỉ trả `phone_masked` (2 số đầu, 3 số cuối). Chỉ API của owner trả SĐT đầy đủ và có ghi log khi xem.
 
 ### 5.5 Gọi món
 | Bảng | Ghi chú |
@@ -221,7 +237,7 @@ issued: không UPDATE, không DELETE; dòng phiếu không thêm/sửa/xoá; kh�
 
 ### Những luật do tầng ứng dụng đảm nhiệm (DB không chặn được)
 - Kiểm tra quyền theo ma trận 2.2 cho từng API, cùng với vai trò đã chọn cho thao tác.
-- Xác thực PIN, khoá PIN khi sai quá `pin_max_attempts`, tự thoát sau `idle_logout_seconds`.
+- Xác thực PIN, khoá PIN khi sai quá `pin_max_attempts`. Ca (`shifts.expires_at`) đặt lúc đăng nhập = 23:59:59 cùng ngày theo `timezone`; khoá màn hình chỉ khi bấm nút ổ khoá (`pin_verified_at = NULL`).
 - Bắt OTP trước khi đổi tài khoản ngân hàng hoặc mở log.
 - Job chuyển lượt gọi `pending` sang `junk` sau `junk_round_minutes`. Khi khôi phục thì kiểm tra lại giá và số phần.
 - Áp dụng `confirm_all_customer_orders`.
@@ -250,11 +266,12 @@ issued: không UPDATE, không DELETE; dòng phiếu không thêm/sửa/xoá; kh�
 |---|---|
 | `tenants` | `slug` là subdomain (chữ thường, số, `-`; chặn các tên dành riêng như www, admin, api...). `db_name` dạng `tenant_<slug>`. `kind` là independent hoặc chain_member (kèm `chain_id`). `status` gồm provisioning, active, suspended, cancelled. `schema_version` là migration mới nhất đã chạy trên DB của quán. Không xoá cứng |
 | `chains` | Chuỗi nhà hàng (giai đoạn sau) |
-| `platform_admins` | **Duy nhất 1 tài khoản đang hoạt động** (unique index trên `(true)`). `otp_email` là email nhận OTP |
+| `platform_admins` | **Duy nhất 1 tài khoản đang hoạt động** (unique index trên `(true)`). Đăng nhập bằng `username`; `otp_email` là email nhận OTP. `must_change_password` (mật khẩu tạm), `failed_login_attempts` + `locked_until` (khoá 15 phút sau 5 lần sai) |
+| `platform_sessions` | Phiên đăng nhập master: SHA-256 của token cookie `bn_master`, hết hạn 8 giờ, `last_seen_at` để thoát khi 30 phút không thao tác, `end_reason` |
 | `platform_email_changes` | Đổi email nhận OTP. CHECK bắt buộc đúng thứ tự: xác thực email cũ, rồi email mới, rồi mới hoàn tất. Mỗi lúc chỉ có một yêu cầu đổi đang mở |
 | `platform_otp_challenges` | OTP cho các mục đích login, change_email_old, change_email_new |
 | `platform_recovery_codes` | Mã khôi phục dự phòng (lưu dạng hash) |
-| `tenant_daily_stats` | Số liệu theo ngày cho dashboard tổng: số phiên, số phiếu, doanh thu, số lần đóng bất thường, thất thoát, số món huỷ sau khi nấu, mỏ neo log |
+| `tenant_daily_stats` | Số liệu theo ngày cho dashboard tổng: số phiên, số phiếu, doanh thu, số lần đóng bất thường, thất thoát, số món huỷ sau khi nấu, mỏ neo log. Câu SQL thu thập dùng chung ở `db/queries/*.sql` (app và cron) |
 | `platform_audit_log` | Log nền tảng, bất biến. **Mỗi lần quản trị nền tảng truy cập một quán còn phải được ghi vào `audit_log` của quán đó**, để owner nhìn thấy |
 
 ## 10. Migration và vận hành

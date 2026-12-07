@@ -2,7 +2,7 @@
 
 import { faLock, faRightFromBracket } from "@fortawesome/free-solid-svg-icons";
 import { FontAwesomeIcon } from "@fortawesome/react-fontawesome";
-import { createContext, useCallback, useContext, useEffect, useRef, useState } from "react";
+import { createContext, useCallback, useContext, useEffect, useState } from "react";
 import { api, errorMessage } from "./api";
 import CodeInput from "./CodeInput";
 import { ui } from "./styles";
@@ -11,8 +11,10 @@ export type Me = {
     account: { id: string; username: string; fullName: string; email: string | null; accountType: "owner" | "manager" | "staff" | "kitchen"; roles: string[] };
     capabilities: string[];
     pinFresh: boolean;
-    idleSeconds: number;
+    /** Ca tự kết thúc lúc 23:59:59 (giờ của quán). */
+    shiftExpiresAt: string;
     restaurantName: string;
+    tenantStatus: "active" | "suspended";
 };
 
 type SessionContext = { me: Me; lock: () => Promise<void>; logout: () => Promise<void> };
@@ -25,8 +27,8 @@ export function useSession() {
 }
 
 /**
- * Khoá màn hình bằng PIN (BUSINESS_PROCESS 3.2): khoá khi không thao tác `idleSeconds`, khi bấm "Hoàn thành",
- * hoặc khi server trả 423. Server cũng tự kiểm tra cửa sổ PIN, nên khoá phía trình duyệt chỉ để che màn hình sớm.
+ * Khoá màn hình bằng PIN (BUSINESS_PROCESS 3.2): không tự khoá theo thời gian; chỉ khoá khi người dùng bấm
+ * nút ổ khoá (hoặc "Hoàn thành" ở màn vận hành), hoặc khi server trả 423. Ca hết hạn lúc 23:59 → server trả 401.
  */
 export default function PinGate({ children }: { children: React.ReactNode }) {
     const [me, setMe] = useState<Me | null>(null);
@@ -34,7 +36,6 @@ export default function PinGate({ children }: { children: React.ReactNode }) {
     const [pin, setPin] = useState("");
     const [error, setError] = useState("");
     const [busy, setBusy] = useState(false);
-    const timer = useRef<number | undefined>(undefined);
 
     const lock = useCallback(async () => {
         setLocked(true);
@@ -60,22 +61,10 @@ export default function PinGate({ children }: { children: React.ReactNode }) {
     }, []);
 
     useEffect(() => {
-        if (!me) return;
-        const reset = () => {
-            window.clearTimeout(timer.current);
-            timer.current = window.setTimeout(() => { void lock(); }, me.idleSeconds * 1000);
-        };
         const onPinRequired = () => setLocked(true);
-        const events = ["pointerdown", "keydown", "touchstart", "wheel"] as const;
-        events.forEach((name) => window.addEventListener(name, reset, { passive: true }));
         window.addEventListener("bn:pin-required", onPinRequired);
-        reset();
-        return () => {
-            window.clearTimeout(timer.current);
-            events.forEach((name) => window.removeEventListener(name, reset));
-            window.removeEventListener("bn:pin-required", onPinRequired);
-        };
-    }, [me, lock]);
+        return () => window.removeEventListener("bn:pin-required", onPinRequired);
+    }, []);
 
     async function unlock(event: React.FormEvent<HTMLFormElement>) {
         event.preventDefault();

@@ -1,13 +1,16 @@
 "use client";
 
 import {
-    faBellConcierge, faCartShopping, faClockRotateLeft, faMinus, faPlus, faReceipt, faStore, faUtensils, faXmark,
+    faBellConcierge, faCartShopping, faClockRotateLeft, faMinus, faPlus, faReceipt, faStore, faUserLock, faUtensils, faXmark,
 } from "@fortawesome/free-solid-svg-icons";
 import { FontAwesomeIcon } from "@fortawesome/react-fontawesome";
 import Link from "next/link";
 import { useSearchParams } from "next/navigation";
 import { Suspense, useCallback, useEffect, useMemo, useRef, useState } from "react";
 import AppHeader from "@/components/AppHeader";
+import { GUEST_NAME_MAX, saveGuestName, useGuestName } from "@/components/guestName";
+import Dialog from "@/components/ui/Dialog";
+import { ui } from "@/components/ui/styles";
 import CategoryNav from "@/components/CategoryNav";
 import MenuList from "@/components/MenuList";
 import { newIdempotencyKey } from "@/components/ui/api";
@@ -44,6 +47,8 @@ function CustomerMenu() {
     const [submitting, setSubmitting] = useState(false);
     const [notice, setNotice] = useState("");
     const [showInfo, setShowInfo] = useState(false);
+    const guestName = useGuestName();
+    const [nameOpen, setNameOpen] = useState(false);
     const navDialogRef = useRef<HTMLDialogElement>(null);
     const cartDialogRef = useRef<HTMLDialogElement>(null);
     // Giữ nguyên khoá khi gửi lại sau lỗi mạng; đổi khi giỏ thay đổi hoặc gửi thành công (chống gọi trùng).
@@ -135,7 +140,28 @@ function CustomerMenu() {
 
     return (
         <main className="mx-auto min-h-dvh w-full max-w-7xl px-4 pb-24 pt-4 sm:px-8">
-            <AppHeader restaurantName={restaurant.displayName} tableName={tableState?.table.name ?? null} itemCount={itemCount} navDialogRef={navDialogRef} cartDialogRef={cartDialogRef} />
+            <AppHeader
+                restaurantName={restaurant.displayName} tableName={tableState?.table.name ?? null} guestName={guestName} itemCount={itemCount}
+                onEditName={() => setNameOpen(true)} navDialogRef={navDialogRef} cartDialogRef={cartDialogRef}
+            />
+
+            <Dialog open={nameOpen} onClose={() => setNameOpen(false)} title="Tên hiển thị của bạn">
+                <form
+                    className="grid gap-4"
+                    onSubmit={(event) => {
+                        event.preventDefault();
+                        saveGuestName(String(new FormData(event.currentTarget).get("guestName") ?? ""));
+                        setNameOpen(false);
+                    }}
+                >
+                    <div>
+                        <label htmlFor="guest-name" className={ui.label}>Quán nên gọi bạn là gì?</label>
+                        <input id="guest-name" name="guestName" defaultValue={guestName} maxLength={GUEST_NAME_MAX} autoComplete="nickname" enterKeyHint="done" placeholder="vd. Anh Dũng" className={ui.input} autoFocus />
+                        <p className={ui.hint}>Chỉ lưu trên điện thoại này để chào bạn, không gửi cho quán. Để trống để dùng &quot;quý khách&quot;.</p>
+                    </div>
+                    <button type="submit" className={ui.primary}>Lưu</button>
+                </form>
+            </Dialog>
 
             <section className="relative min-h-42 overflow-hidden rounded-3xl bg-linear-to-br from-[#df6528] to-[#f39a56] p-5 text-white sm:min-h-48 sm:px-8" aria-label="Thông tin bàn">
                 <div className="relative z-10 max-w-[70%]">
@@ -192,6 +218,8 @@ function CustomerMenu() {
                         {restaurant.phone
                             ? <a className={navLink} href={`tel:${restaurant.phone.replace(/\s/g, "")}`}><FontAwesomeIcon icon={faBellConcierge} className="w-7" /> Gọi nhân viên</a>
                             : <button type="button" disabled className={navDisabled}><FontAwesomeIcon icon={faBellConcierge} className="w-7" /> Gọi nhân viên</button>}
+                        <div className="my-2 border-t border-[#eee3d7]" role="separator" />
+                        <Link className={navLink} href="/admin/login"><FontAwesomeIcon icon={faUserLock} className="w-7" /> Đăng nhập nhân viên / quản lý</Link>
                     </nav>
                 </div>
             </dialog>

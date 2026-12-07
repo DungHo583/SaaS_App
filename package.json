@@ -13,7 +13,10 @@
     "db:migrate:tenants": "node --env-file=.env.local scripts/migrate.mjs tenants",
     "tenant:create": "node --env-file=.env.local scripts/create-tenant.mjs",
     "db:test": "node db/tests/tenant-rules.test.mjs",
-    "test:e2e": "node tests/e2e-flow.test.mjs"
+    "test:e2e": "node tests/e2e-flow.test.mjs",
+    "platform:create-admin": "node --env-file=.env.local scripts/create-platform-admin.mjs",
+    "platform:collect-stats": "node --env-file=.env.local scripts/collect-stats.mjs",
+    "test:e2e:platform": "node tests/e2e-platform.test.mjs"
   },
   "dependencies": {
     "@dietrichgebert/ponytail": "^5.3.3",

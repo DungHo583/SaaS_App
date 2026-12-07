@@ -106,11 +106,11 @@ export default function StaffManager({ initialAccounts, requireDeviceApproval }:
         : ACCOUNT_TYPE_LABELS[account.account_type];
 
     return (
-        <AdminShell
-            title="Quản lý nhân viên"
-            actions={<button type="button" onClick={() => openForm(null)} className={`${ui.primary} min-h-11 text-sm`}><FontAwesomeIcon icon={faPlus} /> Thêm tài khoản</button>}
-        >
-            <p className="mb-5 text-sm text-[#806d62]">{accounts.filter((account) => account.is_active).length} tài khoản đang hoạt động · Bếp dùng 1 tài khoản chung trên thiết bị đặt tại bếp.</p>
+        <AdminShell title="Quản lý nhân viên">
+            <div className="mb-5 flex flex-wrap items-center justify-between gap-3">
+                <p className="text-sm text-[#806d62]">{accounts.filter((account) => account.is_active).length} tài khoản đang hoạt động · Bếp dùng 1 tài khoản chung trên thiết bị đặt tại bếp.</p>
+                <button type="button" onClick={() => openForm(null)} className={`${ui.primary} min-h-11 text-sm`}><FontAwesomeIcon icon={faPlus} /> Thêm tài khoản</button>
+            </div>
             <section className={`${ui.card} overflow-hidden`}>
                 <ul className="divide-y divide-[#eee3d7]">
                     {accounts.map((account) => (

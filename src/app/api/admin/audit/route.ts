@@ -5,7 +5,7 @@ import { hasOtpGrant } from "@/lib/otp";
 
 /** Xem log (chỉ owner, cần OTP trong 15 phút). Bản thân việc xem cũng được ghi log. */
 export const GET = route(async (request) => {
-    const actor = await requireActor("admin");
+    const actor = await requireActor("admin", { allowSuspended: true });
     if (!await hasOtpGrant(actor, "view_audit")) {
         throw new HttpError(403, "Xem log cần mã OTP gửi về email owner.", "otp_required");
     }

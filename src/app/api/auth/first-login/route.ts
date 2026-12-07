@@ -6,7 +6,7 @@ import { hashSecret, passwordPolicyError, pinPolicyError, verifySecret } from "@
 
 /** Lần đăng nhập đầu: đổi mật khẩu tạm + đặt PIN 6 số (BUSINESS_PROCESS 3.1). */
 export const POST = route(async (request) => {
-    const actor = await getActor();
+    const actor = await getActor({ allowSuspended: true });
     if (!actor) throw new HttpError(401, "Phiên đăng nhập đã hết hạn. Vui lòng đăng nhập lại.", "login_required");
     if (!actor.account.must_change_password) throw new HttpError(409, "Tài khoản đã hoàn tất đăng nhập lần đầu.");
 

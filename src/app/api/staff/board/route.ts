@@ -37,7 +37,8 @@ export const GET = route(async () => {
         listSellableMenu(actor.db, actor.settings.inventory_enabled),
     ]);
     return ok({
-        tables,
+        // Không trả qr_token cho nhân viên (chỉ owner cần để in QR).
+        tables: tables.map(({ qr_token: _qrToken, ...table }) => { void _qrToken; return table; }),
         sessions: sessions.rows.map((row) => ({ ...row, in_kitchen: Number(row.in_kitchen), ready: Number(row.ready), served: Number(row.served), pending_rounds: Number(row.pending_rounds) })),
         waitingRounds: waiting.rows,
         menu,

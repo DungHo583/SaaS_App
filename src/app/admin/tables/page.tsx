@@ -7,7 +7,7 @@ export const instant = false;
 
 export default async function AdminTablesPage() {
     await connection();
-    const actor = await requirePageActor("admin");
+    const actor = await requirePageActor("admin", { allowSuspended: true });
     const tables = await listTables(actor.db);
     return (
         <TablesManager

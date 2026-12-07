@@ -67,7 +67,7 @@ check("MST sai → 409 thông điệp tiếng Việt", r.status === 409 && /MST/
 r = await owner("PATCH", "/api/admin/settings", { bankBin: "970436", bankAccountNo: "0123456789", bankAccountName: "Test" });
 check("đổi tài khoản ngân hàng khi chưa OTP → 403 otp_required", r.status === 403 && r.body.code === "otp_required");
 r = await owner("POST", "/api/admin/otp", { purpose: "view_audit" });
-check("gửi OTP khi chưa có SMTP → lỗi rõ ràng (502)", r.status === 502, JSON.stringify(r.body));
+check("gửi OTP: thành công (có mail) hoặc báo lỗi rõ ràng (502, chưa có SMTP)", r.status === 200 || r.status === 502, JSON.stringify(r.body));
 await db.query("UPDATE restaurant_settings SET bank_bin='970436', bank_account_no='0123456789', bank_account_name='QUAN TEST'"); // giả lập đã qua OTP
 r = await owner("POST", "/api/admin/accounts", { username: "nv.thu", fullName: "Nhân viên Thu", accountType: "staff", roles: ["order", "kitchen"] });
 check("staff order+kitchen → 400", r.status === 400);

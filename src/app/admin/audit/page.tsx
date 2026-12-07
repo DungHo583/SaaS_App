@@ -6,6 +6,6 @@ export const instant = false;
 
 export default async function AdminAuditPage() {
     await connection();
-    await requirePageActor("admin");
+    await requirePageActor("admin", { allowSuspended: true });
     return <AuditViewer />;
 }

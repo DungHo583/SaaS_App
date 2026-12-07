@@ -5,7 +5,7 @@ import { integer, ok, readJson, route, text } from "@/lib/http";
 import { getTable, listTables } from "@/lib/tables";
 
 export const GET = route(async () => {
-    const actor = await requireActor("admin");
+    const actor = await requireActor("admin", { allowSuspended: true });
     return ok({ tables: await listTables(actor.db) });
 });
 

@@ -23,13 +23,11 @@ const BOOL_FIELDS = {
 
 const INT_FIELDS = {
     junkRoundMinutes: ["junk_round_minutes", 1, 120, "Thời gian chờ xác nhận"],
-    idleLogoutSeconds: ["idle_logout_seconds", 15, 3600, "Thời gian tự khoá"],
     pinMaxAttempts: ["pin_max_attempts", 3, 10, "Số lần nhập sai PIN"],
-    shiftMaxHours: ["shift_max_hours", 1, 24, "Thời lượng ca"],
 } as const;
 
 export const GET = route(async () => {
-    const actor = await requireActor("admin");
+    const actor = await requireActor("admin", { allowSuspended: true });
     return ok({ settings: await loadSettings(actor.db), ownerEmail: actor.account.email });
 });
 
